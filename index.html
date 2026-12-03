@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablero de seguimiento · Strategic Solutions LatAm</title>
+<style>
+:root{
+  --red:#EB0017; --ink:#16181d; --ink2:#3b3f48; --mut:#6d727d; --line:#e3e4e8; --bg:#f5f5f3; --card:#fff;
+  --doing:#0b6fb8; --review:#a86400; --blocked:#c40014; --todo:#5d626c; --done:#18794a;
+  --hi:#EB0017; --med:#d68a00; --low:#aab0ba;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;font-weight:600}
+.btn:hover{border-color:#b9bcc4}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+input[type=text],input[type=password],input[type=date],input[type=search],textarea,select.f{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 4px;letter-spacing:.02em}
+
+/* cabecera */
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top{display:flex;align-items:center;gap:18px;padding:12px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;margin-right:6px}
+.mark{width:10px;height:30px;background:var(--red)}
+.brand h1{font-size:17px;margin:0;font-weight:800;letter-spacing:-.01em}
+.brand small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+nav{display:flex;gap:2px}
+nav button{border:0;background:none;padding:8px 12px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--red)}
+nav button span{font-weight:600;color:var(--mut);font-size:12px;margin-left:4px}
+.right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--done)}
+.dot.busy{background:var(--med)} .dot.err{background:var(--red)} .dot.local{background:var(--low)}
+.me{font-size:12.5px;font-weight:700}
+
+/* barra de filtros */
+.bar{display:flex;align-items:center;gap:8px;padding:10px 22px 12px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:600;font-size:12.5px;color:var(--ink2)}
+.chip b{font-weight:800;color:var(--ink);margin-right:4px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on b{color:#fff}
+.chip.warn b{color:var(--red)} .chip.warn.on b{color:#fff}
+.bar .sp{flex:1}
+.bar input[type=search]{width:210px;padding:6px 10px}
+.bar select{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+
+/* tablero */
+main{padding:18px 22px 60px}
+.board{display:grid;gap:14px;align-items:start;overflow-x:auto;padding-bottom:12px}
+.col{background:#ecece9;border-radius:10px;min-width:250px;display:flex;flex-direction:column}
+.col.over{outline:2px dashed var(--ink);outline-offset:-2px}
+.colh{padding:13px 14px 10px;border-top:4px solid var(--ink);border-radius:10px 10px 0 0}
+.colh h2{margin:0;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.colh h2 em{font-style:normal;font-weight:700;font-size:12px;color:var(--mut);background:#fff;border-radius:999px;padding:1px 8px}
+.colh p{margin:3px 0 0;font-size:12px;color:var(--mut)}
+.cards{padding:2px 10px 4px;display:flex;flex-direction:column;gap:8px;min-height:30px}
+.card{background:var(--card);border-radius:8px;border-left:4px solid var(--low);padding:10px 11px 9px;box-shadow:0 1px 2px rgba(20,22,28,.08);cursor:pointer}
+.card:hover{box-shadow:0 3px 10px rgba(20,22,28,.13)}
+.card.p-high{border-left-color:var(--hi)} .card.p-med{border-left-color:var(--med)}
+.card.drag{opacity:.35} .card.dropb{box-shadow:0 -3px 0 var(--ink)}
+.card h3{margin:0 0 7px;font-size:13.5px;font-weight:700;line-height:1.3}
+.card .next{font-size:12.5px;color:var(--ink2);margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .next i{font-style:normal;color:var(--mut);font-weight:700}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+select.pill{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;color:#fff;background:var(--todo)}
+select.pill option{color:#16181d;background:#fff}
+.s-doing{background:var(--doing)!important}.s-review{background:var(--review)!important}.s-blocked{background:var(--blocked)!important}.s-done{background:var(--done)!important}
+select.pill.pr{background:#fff!important;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
+select.pill.pr.high{color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi)}
+.meta{margin-top:8px;display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--mut)}
+.meta .due.late{color:var(--red);font-weight:800}
+.av{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--ink);color:#fff;font-size:10px;font-weight:800;margin-right:5px}
+.add{margin:6px 10px 12px}
+.add button{width:100%;border:1px dashed #b9bcc4;background:transparent;border-radius:8px;padding:8px;color:var(--ink2);font-weight:700;text-align:left}
+.add button:hover{background:#fff}
+.empty{font-size:12.5px;color:var(--mut);padding:8px 4px}
+
+/* tablas (histórico / actividad) */
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;max-width:1100px;margin:0 auto;overflow:hidden}
+.panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0;padding:12px 16px;background:#fafafa;border-bottom:1px solid var(--line)}
+.hrow{display:grid;grid-template-columns:1fr 170px 150px 90px;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow b{font-weight:700}.hrow small{color:var(--mut);display:block}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;background:#ecece9;padding:2px 7px}
+.arow{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.arow time{color:var(--mut);font-size:12px}
+.note{max-width:1100px;margin:0 auto 12px;color:var(--mut);font-size:13px}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(20,22,28,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;z-index:50}
+.dlg{background:#fff;border-radius:12px;width:100%;max-width:620px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlg header{position:static;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-radius:12px 12px 0 0}
+.dlg header h2{margin:0;font-size:16px}
+.dlg .body{padding:18px 20px;display:grid;gap:14px}
+.dlg footer{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.hist{max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px;color:var(--ink2);background:#fafafa}
+.hist div{padding:2px 0}.hist time{color:var(--mut)}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--mut)}
+.frow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center}
+.urow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px}
+.help{font-size:12.5px;color:var(--mut);margin:0}
+.msg{font-size:13px;padding:9px 11px;border-radius:6px;background:#fff4f4;color:var(--blocked);font-weight:600}
+.msg.ok{background:#eef8f2;color:var(--done)}
+ol.steps{margin:0;padding-left:20px;font-size:13px;color:var(--ink2)} ol.steps li{margin:4px 0}
+code{background:#ecece9;border-radius:4px;padding:1px 5px;font-size:12.5px}
+
+/* login */
+.login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px;width:100%;max-width:380px;display:grid;gap:14px;border-top:5px solid var(--red)}
+.lbox h1{font-size:21px;margin:0;letter-spacing:-.01em}
+.lbox p{margin:0;color:var(--mut);font-size:13px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:60;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:#fff;text-decoration:underline;font-weight:800}
+@media(max-width:700px){.g2,.g3,.urow,.frow{grid-template-columns:1fr}.hrow{grid-template-columns:1fr}.arow{grid-template-columns:1fr}.top,.bar,main{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============ Configuración base ============ */
+const ST={todo:'Por iniciar',doing:'En curso',review:'En revisión',blocked:'Bloqueada',done:'Cerrada'};
+const PR={high:'Alta',med:'Media',low:'Baja'};
+const PRN={high:0,med:1,low:2};
+const LS='tablero-seguimiento-v1', LSCFG='tablero-seguimiento-config', SS='tablero-seguimiento-sesion';
+const ITER=310000;
+
+let cfg=null, session=null, data=null, sha=null;
+let view='board', filt={q:'',chip:'',owner:''};
+let sync={k:'local',t:'Solo en este navegador'}, dirty=false, saving=false, saveTimer=null, dragId=null;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>new Date().toISOString();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fDate=iso=>iso?new Date(iso.length===10?iso+'T12:00:00':iso).toLocaleDateString('es',{day:'numeric',month:'short'}):'';
+const fDateTime=iso=>new Date(iso).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function rel(iso){const m=Math.round((Date.now()-new Date(iso))/60000);if(m<1)return'ahora';if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<24)return`hace ${h} h`;const d=Math.round(h/24);return d<31?`hace ${d} d`:fDate(iso)}
+const initials=n=>(n||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ss={get(){try{return JSON.parse(sessionStorage.getItem(SS))}catch(e){return null}},set(v){try{sessionStorage.setItem(SS,JSON.stringify(v))}catch(e){}},del(){try{sessionStorage.removeItem(SS)}catch(e){}}};
+
+function seed(){
+  const t=now(), F=[
+    ['datos','Datos','Fuentes del equipo centralizadas y gobernadas'],
+    ['ia','IA','Plan de IA, guardrails y modelo operativo'],
+    ['bi','BI Prospecting','Smart prospecting conectado al ciclo de venta'],
+    ['prod','Desarrollo de productos','Nuevas líneas que escalen en la organización'],
+    ['plan','Planning y estrategia','Planning del equipo y priorización']];
+  const T=[
+    ['datos','Centralizar las fuentes del equipo en Databricks (espacio privado)'],
+    ['datos','Base de financieros LatAm (Latino Insurance) con el equipo de Bangalore'],
+    ['ia','Plan de IA del equipo: guardrails de uso y modelo operativo'],
+    ['ia','App de seguimiento de la estrategia conectada a Monday'],
+    ['bi','Sistema de monitoreo de prospecting ligado al ciclo de venta'],
+    ['prod','Add-on paramétrico en Specialties Fac: piloto Property'],
+    ['prod','Línea de transferencia de riesgo de crédito para bancos'],
+    ['plan','Presentación de planning de estructurados LatAm'],
+    ['plan','Proyecto de priorización']];
+  return {v:1,frontsAt:t,fronts:F.map(f=>({id:f[0],name:f[1],desc:f[2]})),
+    tasks:T.map((x,i)=>({id:uid()+i,front:x[0],title:x[1],status:'todo',priority:'med',owner:'',due:'',note:'',order:i,createdAt:t,createdBy:'Inicial',updatedAt:t,updatedBy:'Inicial',log:[{t,u:'Inicial',m:'creada'}]})),
+    activity:[]};
+}
+
+/* ============ Cifrado (credenciales -> token) ============ */
+const te=new TextEncoder(), td=new TextDecoder();
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+async function kdf(pw,salt){const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(pw,text){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await kdf(pw,salt),te.encode(text)));return{salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function unseal(pw,o){return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},await kdf(pw,ub64(o.salt)),ub64(o.ct)))}
+
+/* ============ Sincronización con GitHub ============ */
+function ghUrl(r,get){return`https://api.github.com/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/contents/${r.path.split('/').map(encodeURIComponent).join('/')}`+(get?`?ref=${encodeURIComponent(r.branch)}&_=${Date.now()}`:'')}
+function ghHead(token){return{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+async function pull(){
+  const r=await fetch(ghUrl(cfg.repo,true),{cache:'no-store',headers:ghHead(session.token)});
+  if(r.status===404){return{sha:null,data:null}}
+  if(!r.ok)throw new Error(r.status===401||r.status===403?'Sin permiso para leer los datos (revisa el token)':'Error '+r.status+' al leer los datos');
+  const j=await r.json();return{sha:j.sha,data:JSON.parse(td.decode(ub64(j.content)))};
+}
+async function push(msg,tries=0){
+  const body={message:msg,branch:cfg.repo.branch,content:b64(te.encode(JSON.stringify(data,null,1)))};if(sha)body.sha=sha;
+  const r=await fetch(ghUrl(cfg.repo,false),{method:'PUT',headers:ghHead(session.token),body:JSON.stringify(body)});
+  if(r.ok){sha=(await r.json()).content.sha;return}
+  if((r.status===409||r.status===422)&&tries<3){const rem=await pull();sha=rem.sha;if(rem.data)data=merge(data,rem.data);return push(msg,tries+1)}
+  throw new Error(r.status===401||r.status===403?'Sin permiso para guardar (revisa el token)':'Error '+r.status+' al guardar');
+}
+function merge(a,b){ // a = local, b = remoto: por actividad gana la edición más reciente
+  const m=new Map();for(const t of b.tasks||[])m.set(t.id,t);
+  for(const t of a.tasks||[]){const o=m.get(t.id);if(!o||t.updatedAt>=o.updatedAt)m.set(t.id,t)}
+  const seen=new Set(),act=[];for(const x of[...(a.activity||[]),...(b.activity||[])]){const k=x.t+x.u+x.m;if(!seen.has(k)){seen.add(k);act.push(x)}}
+  act.sort((x,y)=>x.t<y.t?1:-1);
+  const fa=(a.frontsAt||'')>=(b.frontsAt||'')?a:b;
+  return{v:1,frontsAt:fa.frontsAt,fronts:fa.fronts,tasks:[...m.values()],activity:act.slice(0,400)};
+}
+function setSync(k,t){sync={k,t};const el=$('#sync');if(el)el.innerHTML=`<span class="dot ${k}"></span>${esc(t)}`}
+function scheduleSave(msg){
+  if(!session.token){ls.set(LS,JSON.stringify(data));return}
+  dirty=true;lastMsg=msg||lastMsg;setSync('busy','Guardando…');clearTimeout(saveTimer);saveTimer=setTimeout(doSave,900);
+}
+let lastMsg='actualización';
+async function doSave(){
+  if(saving){saveTimer=setTimeout(doSave,600);return}
+  saving=true;dirty=false;
+  try{await push(`${session.name}: ${lastMsg}`.slice(0,200));if(!dirty)setSync('ok','Guardado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){dirty=true;setSync('err',e.message+' · reintentando');saveTimer=setTimeout(doSave,8000)}
+  saving=false;
+}
+async function refresh(){
+  if(!session||!session.token||dirty||saving)return;
+  try{const rem=await pull();if(rem.sha&&rem.sha!==sha&&!dirty&&!saving){sha=rem.sha;data=rem.data;render();setSync('ok','Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}))}}catch(e){}
+}
+setInterval(refresh,40000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}});
+
+/* ============ Operaciones sobre actividades ============ */
+const me=()=>session.name;
+const task=id=>data.tasks.find(t=>t.id===id);
+const front=id=>data.fronts.find(f=>f.id===id);
+const live=()=>data.tasks.filter(t=>!t.deleted);
+const active=()=>live().filter(t=>t.status!=='done');
+const closed=()=>live().filter(t=>t.status==='done');
+const isLate=t=>t.due&&t.status!=='done'&&t.due<today();
+function log(t,m){const e={t:now(),u:me(),m};t.log=t.log||[];t.log.push(e);t.updatedAt=e.t;t.updatedBy=e.u;
+  data.activity.unshift({t:e.t,u:e.u,id:t.id,m:`«${t.title}» · ${m}`});data.activity.length=Math.min(data.activity.length,400)}
+function commit(msg){scheduleSave(msg);render()}
+function addTask(frontId,title){
+  title=title.trim();if(!title)return;
+  const ords=active().filter(t=>t.front===frontId).map(t=>t.order);
+  const t={id:uid(),front:frontId,title,status:'todo',priority:'med',owner:'',due:'',note:'',order:(ords.length?Math.max(...ords):0)+1,createdAt:now(),createdBy:me(),log:[]};
+  data.tasks.push(t);log(t,'creada en '+front(frontId).name);commit('nueva actividad: '+title);
+}
+function setStatus(t,s,silent){
+  if(t.status===s)return;const prev=t.status;t.status=s;
+  if(s==='done'){t.closedAt=now();t.closedBy=me()}else{delete t.closedAt;delete t.closedBy}
+  log(t,prev==='done'?'reabierta ('+ST[s]+')':s==='done'?'cerrada':`estado: ${ST[prev]} → ${ST[s]}`);
+  commit(`${t.title}: ${ST[s]}`);
+  if(s==='done'&&!silent)toast('Actividad cerrada. Quedó en el histórico.',()=>setStatus(t,prev,true));
+}
+function setPriority(t,p){if(t.priority===p)return;const prev=t.priority;t.priority=p;log(t,`prioridad: ${PR[prev]} → ${PR[p]}`);commit(`${t.title}: prioridad ${PR[p]}`)}
+function colTasks(fid){return active().filter(t=>t.front===fid).sort((a,b)=>a.order-b.order)}
+function moveTask(id,fid,beforeId){
+  const t=task(id);if(!t||id===beforeId)return;
+  const list=colTasks(fid).filter(x=>x.id!==id);let i=beforeId?list.findIndex(x=>x.id===beforeId):list.length;if(i<0)i=list.length;
+  const a=list[i-1],b=list[i];t.order=a&&b?(a.order+b.order)/2:a?a.order+1:b?b.order-1:0;
+  if(t.front!==fid){const from=front(t.front);t.front=fid;log(t,`movida de ${from?from.name:'—'} a ${front(fid).name}`)}
+  else{t.updatedAt=now();t.updatedBy=me()}
+  commit(`${t.title}: reordenada`);
+}
+function sortByPriority(){
+  for(const f of data.fronts){colTasks(f.id).sort((a,b)=>PRN[a.priority]-PRN[b.priority]||a.order-b.order).forEach((t,i)=>{if(t.order!==i){t.order=i;t.updatedAt=now();t.updatedBy=me()}})}
+  data.activity.unshift({t:now(),u:me(),m:'Tablero ordenado por prioridad'});commit('tablero ordenado por prioridad');
+}
+
+/* ============ Render ============ */
+function render(){
+  if(!session)return renderLogin();
+  const A=active(), C=closed();
+  const cnt={all:A.length,doing:A.filter(t=>t.status==='doing').length,blocked:A.filter(t=>t.status==='blocked').length,high:A.filter(t=>t.priority==='high').length,late:A.filter(isLate).length};
+  const owners=[...new Set(live().map(t=>t.owner).filter(Boolean))].sort();
+  const chip=(k,l,w)=>`<button class="chip ${filt.chip===k?'on':''} ${w&&cnt[k]?'warn':''}" data-chip="${k}"><b>${cnt[k]}</b>${l}</button>`;
+  const keep=document.activeElement&&document.activeElement.id==='q';
+  $('#app').innerHTML=`
+  <header>
+    <div class="top">
+      <div class="brand"><div class="mark"></div><div><h1>Tablero de seguimiento</h1><small>Strategic Solutions LatAm</small></div></div>
+      <nav>
+        <button data-view="board" class="${view==='board'?'on':''}">Tablero<span>${A.length}</span></button>
+        <button data-view="hist" class="${view==='hist'?'on':''}">Histórico<span>${C.length}</span></button>
+        <button data-view="act" class="${view==='act'?'on':''}">Actividad</button>
+      </nav>
+      <div class="right">
+        <div class="sync" id="sync"><span class="dot ${sync.k}"></span>${esc(sync.t)}</div>
+        <span class="me"><span class="av">${esc(initials(me()))}</span>${esc(me())}</span>
+        <button class="btn sm" id="bSet">Ajustes</button>
+        <button class="btn sm ghost" id="bOut">Salir</button>
+      </div>
+    </div>
+    ${view==='act'?'':`<div class="bar">
+      ${view==='board'?`<button class="chip ${!filt.chip?'on':''}" data-chip=""><b>${cnt.all}</b>Activas</button>${chip('doing','En curso')}${chip('blocked','Bloqueadas',1)}${chip('high','Prioridad alta')}${chip('late','Vencidas',1)}`:''}
+      <span class="sp"></span>
+      ${view==='board'?`<button class="btn sm" id="bSort" title="Reordena cada frente: alta, media, baja">Ordenar por prioridad</button>`:''}
+      <select id="fOwner" aria-label="Responsable"><option value="">Todos los responsables</option>${owners.map(o=>`<option ${filt.owner===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <input type="search" id="q" placeholder="Buscar…" value="${esc(filt.q)}" aria-label="Buscar">
+    </div>`}
+  </header>
+  <main>${view==='board'?vBoard():view==='hist'?vHist():vAct()}</main>`;
+  if(keep){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+function pass(t){
+  const q=filt.q.trim().toLowerCase();
+  if(q&&!(t.title+' '+(t.note||'')+' '+(t.owner||'')).toLowerCase().includes(q))return false;
+  if(filt.owner&&t.owner!==filt.owner)return false;
+  if(view!=='board')return true;
+  const c=filt.chip;return !c||(c==='late'?isLate(t):c==='high'?t.priority==='high':t.status===c);
+}
+function vBoard(){
+  return`<div class="board" style="grid-template-columns:repeat(${data.fronts.length},minmax(250px,1fr))">${data.fronts.map(f=>{
+    const all=colTasks(f.id),list=all.filter(pass);
+    return`<section class="col" data-front="${f.id}">
+      <div class="colh"><h2>${esc(f.name)}<em>${all.length}</em></h2><p>${esc(f.desc||'')}</p></div>
+      <div class="cards">${list.map(cardHtml).join('')||`<div class="empty">${all.length?'Nada con este filtro.':'Sin actividades abiertas.'}</div>`}</div>
+      <div class="add"><button data-add="${f.id}">+ Agregar actividad</button></div>
+    </section>`}).join('')}</div>`;
+}
+function cardHtml(t){
+  const opts=(o,sel)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===sel?'selected':''}>${l}</option>`).join('');
+  return`<article class="card p-${t.priority}" draggable="true" data-id="${t.id}" tabindex="0">
+    <h3>${esc(t.title)}</h3>
+    ${t.note?`<p class="next"><i>Próximo paso:</i> ${esc(t.note)}</p>`:''}
+    <div class="row">
+      <select class="pill s-${t.status}" data-st="${t.id}" aria-label="Estado">${opts(ST,t.status)}</select>
+      <select class="pill pr ${t.priority}" data-pr="${t.id}" aria-label="Prioridad">${Object.entries(PR).map(([k,l])=>`<option value="${k}" ${k===t.priority?'selected':''}>Prioridad ${l.toLowerCase()}</option>`).join('')}</select>
+    </div>
+    <div class="meta"><span>${t.owner?`<span class="av" title="${esc(t.owner)}">${esc(initials(t.owner))}</span>`:''}${t.due?`<span class="due ${isLate(t)?'late':''}">${isLate(t)?'Venció ':'Para '}${fDate(t.due)}</span>`:''}</span>
+      <span title="${esc(fDateTime(t.updatedAt))}">${esc(rel(t.updatedAt))}${t.updatedBy&&t.updatedBy!=='Inicial'?' · '+esc(t.updatedBy.split(' ')[0]):''}</span></div>
+  </article>`;
+}
+function vHist(){
+  const list=closed().filter(pass).sort((a,b)=>(a.closedAt<b.closedAt?1:-1));
+  if(!list.length)return`<p class="note">Todavía no hay actividades cerradas${filt.q||filt.owner?' con este filtro':''}. Al marcar una actividad como «Cerrada» sale del tablero y queda aquí.</p>`;
+  const groups={};for(const t of list){const k=new Date(t.closedAt).toLocaleDateString('es',{month:'long',year:'numeric'});(groups[k]=groups[k]||[]).push(t)}
+  return Object.entries(groups).map(([k,ts])=>`<div class="panel" style="margin-bottom:14px"><h2>${esc(k)} · ${ts.length}</h2>${ts.map(t=>{
+    const f=front(t.front),days=Math.max(1,Math.round((new Date(t.closedAt)-new Date(t.createdAt))/864e5));
+    return`<div class="hrow"><div><b>${esc(t.title)}</b>${t.note?`<small>${esc(t.note)}</small>`:''}</div>
+      <div><span class="tag">${esc(f?f.name:'—')}</span></div>
+      <div>Cerrada el ${fDate(t.closedAt)}<small>${esc(t.closedBy||'')} · ${days} d abierta</small></div>
+      <div style="text-align:right"><button class="btn sm" data-open="${t.id}">Ver</button></div></div>`}).join('')}</div>`).join('');
+}
+function vAct(){
+  const a=data.activity||[];
+  if(!a.length)return`<p class="note">Aquí queda el registro de cada cambio: quién, cuándo y qué.</p>`;
+  return`<div class="panel"><h2>Últimos cambios</h2>${a.slice(0,200).map(x=>`<div class="arow"><time>${esc(fDateTime(x.t))}</time><div><b>${esc(x.u)}</b> · ${esc(x.m)}</div></div>`).join('')}</div>`;
+}
+
+/* ============ Eventos del tablero ============ */
+const app=$('#app');
+app.addEventListener('click',e=>{
+  const el=e.target;
+  if(el.closest('[data-view]')){view=el.closest('[data-view]').dataset.view;filt.chip='';return render()}
+  if(el.closest('[data-chip]')){filt.chip=el.closest('[data-chip]').dataset.chip;return render()}
+  if(el.id==='bSort')return sortByPriority();
+  if(el.id==='bSet')return openSettings();
+  if(el.id==='bOut'){if(dirty||saving)return toast('Espera un momento: se están guardando cambios.');ss.del();session=null;data=null;sha=null;return render()}
+  if(el.dataset.add){const box=el.parentElement,fid=el.dataset.add;box.innerHTML=`<input type="text" placeholder="¿Qué hay que hacer? Enter para agregar" maxlength="160">`;const i=box.firstChild;i.focus();
+    i.onkeydown=ev=>{if(ev.key==='Enter'&&i.value.trim()){addTask(fid,i.value);const b=document.querySelector(`[data-add="${fid}"]`);if(b)b.click()}if(ev.key==='Escape')render()};i.onblur=()=>{if(!i.value.trim())render()};return}
+  if(el.dataset.open)return openTask(el.dataset.open);
+  if(el.closest('select'))return;
+  const c=el.closest('.card');if(c)openTask(c.dataset.id);
+});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))openTask(e.target.dataset.id)});
+app.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.st)return setStatus(task(el.dataset.st),el.value);
+  if(el.dataset.pr)return setPriority(task(el.dataset.pr),el.value);
+  if(el.id==='fOwner'){filt.owner=el.value;render()}
+});
+app.addEventListener('input',e=>{if(e.target.id==='q'){filt.q=e.target.value;render()}});
+app.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;dragId=c.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId);setTimeout(()=>c.classList.add('drag'))});
+app.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.drag,.dropb,.over').forEach(x=>x.classList.remove('drag','dropb','over'))});
+app.addEventListener('dragover',e=>{if(!dragId)return;const col=e.target.closest('.col');if(!col)return;e.preventDefault();
+  document.querySelectorAll('.dropb,.over').forEach(x=>x.classList.remove('dropb','over'));
+  const c=e.target.closest('.card');if(c&&c.dataset.id!==dragId)c.classList.add('dropb');else col.classList.add('over')});
+app.addEventListener('drop',e=>{if(!dragId)return;const col=e.target.closest('.col');if(!col)return;e.preventDefault();const c=e.target.closest('.card');const id=dragId;dragId=null;moveTask(id,col.dataset.front,c?c.dataset.id:null)});
+
+/* ============ Modales ============ */
+const modal=$('#modal');
+function closeModal(){modal.innerHTML=''}
+function showModal(title,body,foot,wide){
+  modal.innerHTML=`<div class="ov"><div class="dlg" role="dialog" aria-modal="true" style="${wide?'max-width:720px':''}"><header><h2>${title}</h2><button class="x" data-close aria-label="Cerrar">×</button></header><div class="body">${body}</div>${foot?`<footer>${foot}</footer>`:''}</div></div>`;
+  const ov=modal.firstChild;ov.addEventListener('mousedown',e=>{if(e.target===ov)closeModal()});
+  ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.innerHTML)closeModal()});
+
+function openTask(id){
+  const t=task(id);if(!t)return;
+  const names=[...new Set([...(cfg?cfg.users.map(u=>u.name):[]),me(),...live().map(x=>x.owner).filter(Boolean)])];
+  const o=(obj,sel)=>Object.entries(obj).map(([k,l])=>`<option value="${k}" ${k===sel?'selected':''}>${l}</option>`).join('');
+  showModal('Actividad',`
+    <div><label for="eT">Actividad</label><input type="text" id="eT" value="${esc(t.title)}" maxlength="160"></div>
+    <div class="g3">
+      <div><label for="eF">Frente</label><select class="f" id="eF">${data.fronts.map(f=>`<option value="${f.id}" ${f.id===t.front?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
+      <div><label for="eS">Estado</label><select class="f" id="eS">${o(ST,t.status)}</select></div>
+      <div><label for="eP">Prioridad</label><select class="f" id="eP">${o(PR,t.priority)}</select></div>
+    </div>
+    <div class="g2">
+      <div><label for="eO">Responsable</label><input type="text" id="eO" list="names" value="${esc(t.owner||'')}" placeholder="Quién la lleva"><datalist id="names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+      <div><label for="eD">Fecha objetivo</label><input type="date" id="eD" value="${esc(t.due||'')}"></div>
+    </div>
+    <div><label for="eN">Próximo paso / notas</label><textarea id="eN" rows="3" placeholder="Qué sigue, qué la bloquea, qué se necesita">${esc(t.note||'')}</textarea></div>
+    <div><label>Trazabilidad</label><div class="hist">${(t.log||[]).slice().reverse().map(l=>`<div><time>${esc(fDateTime(l.t))}</time> · <b>${esc(l.u)}</b> · ${esc(l.m)}</div>`).join('')}</div></div>`,
+    `<button class="btn pri" id="eSave">Guardar</button>
+     ${t.status==='done'?'<button class="btn" id="eReopen">Reabrir</button>':'<button class="btn" id="eClose">Cerrar actividad</button>'}
+     <span style="flex:1"></span><button class="btn ghost" id="eDel" style="color:var(--blocked)">Eliminar</button>`);
+  const save=(forceStatus)=>{
+    const v={title:$('#eT').value.trim()||t.title,front:$('#eF').value,status:forceStatus||$('#eS').value,priority:$('#eP').value,owner:$('#eO').value.trim(),due:$('#eD').value,note:$('#eN').value.trim()};
+    const ch=[];
+    if(v.title!==t.title){ch.push(`título: «${t.title}» → «${v.title}»`);t.title=v.title}
+    if(v.front!==t.front){ch.push(`movida de ${front(t.front)?.name||'—'} a ${front(v.front).name}`);t.front=v.front;const os=colTasks(v.front).filter(x=>x.id!==t.id).map(x=>x.order);t.order=(os.length?Math.max(...os):0)+1}
+    if(v.priority!==t.priority){ch.push(`prioridad: ${PR[t.priority]} → ${PR[v.priority]}`);t.priority=v.priority}
+    if(v.owner!==(t.owner||'')){ch.push(`responsable: ${t.owner||'sin asignar'} → ${v.owner||'sin asignar'}`);t.owner=v.owner}
+    if(v.due!==(t.due||'')){ch.push(`fecha objetivo: ${t.due?fDate(t.due):'sin fecha'} → ${v.due?fDate(v.due):'sin fecha'}`);t.due=v.due}
+    if(v.note!==(t.note||'')){ch.push('próximo paso actualizado'+(v.note?': '+v.note.slice(0,120):''));t.note=v.note}
+    if(v.status!==t.status){const prev=t.status;t.status=v.status;if(v.status==='done'){t.closedAt=now();t.closedBy=me()}else{delete t.closedAt;delete t.closedBy}
+      ch.push(prev==='done'?'reabierta ('+ST[v.status]+')':v.status==='done'?'cerrada':`estado: ${ST[prev]} → ${ST[v.status]}`)}
+    ch.forEach(m=>log(t,m));closeModal();if(ch.length)commit(`${t.title}: ${ch[0]}`.slice(0,150));
+  };
+  $('#eSave').onclick=()=>save();
+  if($('#eClose'))$('#eClose').onclick=()=>save('done');
+  if($('#eReopen'))$('#eReopen').onclick=()=>{view='board';save('doing')};
+  $('#eDel').onclick=()=>{const b=$('#eDel');if(b.dataset.sure){t.deleted=true;log(t,'eliminada');closeModal();commit(`${t.title}: eliminada`)}else{b.dataset.sure=1;b.textContent='¿Seguro? Clic otra vez para eliminar'}};
+}
+
+function openSettings(){
+  const rows=()=>data.fronts.map((f,i)=>`<div class="frow" data-i="${i}"><input type="text" value="${esc(f.name)}" data-fn placeholder="Nombre del frente" maxlength="40"><input type="text" value="${esc(f.desc||'')}" data-fd placeholder="Descripción corta" maxlength="80">
+    <span><button class="btn sm" data-up title="Mover a la izquierda">←</button> <button class="btn sm" data-dn title="Mover a la derecha">→</button> <button class="btn sm" data-rm title="Quitar">×</button></span></div>`).join('');
+  showModal('Ajustes',`
+    <div><label>Frentes (columnas del tablero)</label><div id="fr" style="display:grid;gap:8px">${rows()}</div>
+      <p class="help" id="frMsg" style="margin-top:6px"></p><button class="btn sm" id="frAdd" style="margin-top:6px">+ Agregar frente</button></div>
+    <div><label>Acceso compartido</label><p class="help">${session.token?`Conectado a <code>${esc(cfg.repo.owner)}/${esc(cfg.repo.repo)}</code>. Usuarios: ${cfg.users.map(u=>esc(u.name)).join(', ')}.`:'Hoy los datos viven solo en este navegador. Configura usuarios y contraseñas para que los dos editen el mismo tablero.'}</p>
+      <button class="btn sm" id="bWiz" style="margin-top:8px">${session.token?'Cambiar usuarios o contraseñas':'Configurar acceso compartido'}</button></div>
+    <div><label>Respaldo</label><button class="btn sm" id="bExp">Descargar datos (JSON)</button> <button class="btn sm" id="bImp">Cargar datos…</button><input type="file" id="fImp" accept="application/json,.json" hidden></div>`,
+    `<button class="btn pri" id="sSave">Guardar frentes</button><button class="btn ghost" data-close>Cerrar</button>`);
+  const fr=$('#fr');let draft=data.fronts.map(f=>({...f}));
+  const read=()=>{fr.querySelectorAll('.frow').forEach((r,i)=>{draft[i].name=r.querySelector('[data-fn]').value.trim();draft[i].desc=r.querySelector('[data-fd]').value.trim()})};
+  const redraw=()=>{const keep=data.fronts;data.fronts=draft;fr.innerHTML=rows();data.fronts=keep};
+  fr.onclick=e=>{const r=e.target.closest('.frow');if(!r||!e.target.closest('button'))return;read();const i=+r.dataset.i;
+    if(e.target.closest('[data-up]')&&i>0)[draft[i-1],draft[i]]=[draft[i],draft[i-1]];
+    else if(e.target.closest('[data-dn]')&&i<draft.length-1)[draft[i+1],draft[i]]=[draft[i],draft[i+1]];
+    else if(e.target.closest('[data-rm]')){if(live().some(t=>t.front===draft[i].id)){$('#frMsg').textContent='Ese frente tiene actividades (abiertas o en el histórico). Muévelas antes de quitarlo.';return}draft.splice(i,1)}
+    redraw()};
+  $('#frAdd').onclick=()=>{read();draft.push({id:uid(),name:'',desc:''});redraw();fr.lastChild.querySelector('input').focus()};
+  $('#sSave').onclick=()=>{read();if(draft.some(f=>!f.name)){$('#frMsg').textContent='Todos los frentes necesitan nombre.';return}
+    data.fronts=draft;data.frontsAt=now();data.activity.unshift({t:now(),u:me(),m:'Frentes actualizados: '+draft.map(f=>f.name).join(', ')});closeModal();commit('frentes actualizados')};
+  $('#bWiz').onclick=openWizard;
+  $('#bExp').onclick=()=>download('tablero-datos-'+today()+'.json',JSON.stringify(data,null,1));
+  $('#bImp').onclick=()=>$('#fImp').click();
+  $('#fImp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.tasks)||!Array.isArray(d.fronts))throw 0;data=d;data.activity=data.activity||[];data.activity.unshift({t:now(),u:me(),m:'Datos cargados desde un archivo'});closeModal();commit('datos cargados desde archivo')}catch(x){toast('Ese archivo no es un respaldo válido del tablero.')}};
+}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+function openWizard(){
+  const r=cfg?cfg.repo:{owner:'',repo:'',branch:'main',path:'tablero.json'};
+  const us=cfg?cfg.users.map(u=>({name:u.name,user:u.user})):[{name:me(),user:''},{name:'',user:''}];
+  const urow=u=>`<div class="urow"><input type="text" data-un placeholder="Nombre visible" value="${esc(u.name)}"><input type="text" data-uu placeholder="Usuario" value="${esc(u.user)}" autocomplete="off"><input type="password" data-up placeholder="Contraseña (mín. 10)" autocomplete="new-password"><button class="btn sm" data-urm>×</button></div>`;
+  showModal('Acceso compartido',`
+    <ol class="steps">
+      <li>Crea en GitHub un repositorio <b>privado</b> solo para los datos (por ejemplo <code>tablero-datos</code>). Puede estar vacío.</li>
+      <li>Crea un <i>fine-grained token</i> con acceso <b>solo a ese repositorio</b> y permiso <b>Contents: Read and write</b>.</li>
+      <li>Llena este formulario. Se genera un <code>config.json</code> donde el token queda cifrado con la contraseña de cada usuario.</li>
+      <li>Sube <code>config.json</code> junto a <code>index.html</code> en el repositorio donde publicas la página.</li>
+    </ol>
+    <div class="g2"><div><label>Dueño del repositorio de datos</label><input type="text" id="wO" value="${esc(r.owner)}" placeholder="tu-usuario"></div><div><label>Repositorio de datos (privado)</label><input type="text" id="wR" value="${esc(r.repo)}" placeholder="tablero-datos"></div></div>
+    <div class="g2"><div><label>Rama</label><input type="text" id="wB" value="${esc(r.branch)}"></div><div><label>Archivo de datos</label><input type="text" id="wP" value="${esc(r.path)}"></div></div>
+    <div><label>Token de GitHub</label><input type="password" id="wT" placeholder="github_pat_…" autocomplete="off"><p class="help" style="margin-top:4px">No sale de tu navegador más que hacia GitHub, y en el archivo queda cifrado.</p></div>
+    <div><label>Usuarios</label><div id="wU" style="display:grid;gap:8px">${us.map(urow).join('')}</div><button class="btn sm" id="wAdd" style="margin-top:8px">+ Agregar usuario</button></div>
+    <div id="wMsg"></div>`,
+    `<button class="btn pri" id="wGo">Probar conexión y generar config.json</button><button class="btn ghost" data-close>Cancelar</button>`,true);
+  $('#wAdd').onclick=()=>{$('#wU').insertAdjacentHTML('beforeend',urow({name:'',user:''}))};
+  $('#wU').onclick=e=>{if(e.target.closest('[data-urm]'))e.target.closest('.urow').remove()};
+  $('#wGo').onclick=async()=>{
+    const msg=(t,ok)=>{$('#wMsg').innerHTML=`<div class="msg ${ok?'ok':''}">${t}</div>`};
+    const repo={owner:$('#wO').value.trim(),repo:$('#wR').value.trim(),branch:$('#wB').value.trim()||'main',path:$('#wP').value.trim().replace(/^\/+/,'')||'tablero.json'};
+    const token=$('#wT').value.trim();
+    const users=[...document.querySelectorAll('#wU .urow')].map(x=>({name:x.querySelector('[data-un]').value.trim(),user:x.querySelector('[data-uu]').value.trim().toLowerCase(),pw:x.querySelector('[data-up]').value})).filter(u=>u.name||u.user||u.pw);
+    if(!repo.owner||!repo.repo||!token)return msg('Faltan el repositorio o el token.');
+    if(!users.length||users.some(u=>!u.name||!u.user||u.pw.length<10))return msg('Cada usuario necesita nombre, usuario y una contraseña de al menos 10 caracteres.');
+    if(new Set(users.map(u=>u.user)).size!==users.length)return msg('Hay usuarios repetidos.');
+    if(!window.crypto||!crypto.subtle)return msg('Este navegador no permite cifrar aquí. Abre la página desde su dirección https.');
+    msg('Probando la conexión…',1);
+    try{
+      const t=await fetch(`https://api.github.com/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}`,{headers:ghHead(token),cache:'no-store'});
+      if(!t.ok)return msg(t.status===404?'No encuentro ese repositorio con este token. Revisa el nombre y que el token tenga acceso a él.':'GitHub rechazó el token (error '+t.status+').');
+      const info=await t.json();
+      if(info.permissions&&!info.permissions.push)return msg('El token puede leer pero no escribir. Dale permiso Contents: Read and write.');
+      const out={v:1,repo,users:[]};
+      for(const u of users)out.users.push({user:u.user,name:u.name,...await seal(u.pw,JSON.stringify({token}))});
+      download('config.json',JSON.stringify(out,null,1));ls.set(LSCFG,JSON.stringify(out));
+      msg(`Listo${info.private?'':' (ojo: ese repositorio es público; conviene que sea privado)'}. Se descargó <b>config.json</b>: súbelo junto a index.html. Los datos que ves ahora se copiarán al repositorio la primera vez que entres con usuario y contraseña desde este navegador.`,1);
+    }catch(e){msg('No pude conectar con GitHub: '+esc(e.message))}
+  };
+}
+
+function toast(text,undo){const el=$('#toast');el.innerHTML=`<div class="toast"><span>${esc(text)}</span>${undo?'<button>Deshacer</button>':''}</div>`;
+  if(undo)el.querySelector('button').onclick=()=>{el.innerHTML='';undo()};clearTimeout(toast.t);toast.t=setTimeout(()=>el.innerHTML='',6000)}
+
+/* ============ Entrada ============ */
+function renderLogin(err){
+  closeModal();
+  $('#app').innerHTML=`<div class="login"><form class="lbox" id="lf" autocomplete="on">
+    <div><h1>Tablero de seguimiento</h1><p>Strategic Solutions LatAm</p></div>
+    ${cfg?`<div><label for="lu">Usuario</label><input type="text" id="lu" autocomplete="username" required></div>
+      <div><label for="lp">Contraseña</label><input type="password" id="lp" autocomplete="current-password" required></div>`
+      :`<div><label for="ln">Tu nombre</label><input type="text" id="ln" required placeholder="Para firmar tus cambios" value="${esc(ls.get(LS+'-name')||'')}"></div>
+      <p>Modo local: los datos se guardan solo en este navegador. El acceso compartido con usuario y contraseña se activa en Ajustes.</p>`}
+    ${err?`<div class="msg">${esc(err)}</div>`:''}
+    <button class="btn red" type="submit" id="lb">Entrar</button>
+    ${cfg?'':'<button class="btn ghost sm" type="button" id="lc">Ya tengo un config.json</button><input type="file" id="lcf" accept=".json" hidden>'}
+  </form></div>`;
+  if(!cfg){$('#lc').onclick=()=>$('#lcf').click();$('#lcf').onchange=async e=>{try{const c=JSON.parse(await e.target.files[0].text());if(!c.repo||!c.users)throw 0;cfg=c;ls.set(LSCFG,JSON.stringify(c));renderLogin()}catch(x){renderLogin('Ese archivo no es un config.json válido.')}}}
+  $('#lf').onsubmit=async e=>{e.preventDefault();
+    if(!cfg){const n=$('#ln').value.trim();if(!n)return;ls.set(LS+'-name',n);session={name:n,user:n,token:null};return start()}
+    const u=cfg.users.find(x=>x.user===$('#lu').value.trim().toLowerCase());$('#lb').textContent='Entrando…';$('#lb').disabled=true;
+    try{if(!u)throw 0;const s=JSON.parse(await unseal($('#lp').value,u));session={name:u.name,user:u.user,token:s.token};ss.set(session);start()}
+    catch(x){renderLogin('Usuario o contraseña incorrectos.')}};
+  const f=$('#lu')||$('#ln');if(f)f.focus();
+}
+async function start(){
+  if(!session.token){let d=null;try{d=JSON.parse(ls.get(LS))}catch(e){}data=d&&d.tasks?d:seed();ls.set(LS,JSON.stringify(data));setSync('local','Solo en este navegador');sync={k:'local',t:'Solo en este navegador'};return render()}
+  $('#app').innerHTML='<div class="login"><p>Cargando el tablero…</p></div>';
+  try{
+    const rem=await pull();sha=rem.sha;
+    if(rem.data){data=rem.data;data.activity=data.activity||[];sync={k:'ok',t:'Sincronizado'};render()}
+    else{let d=null;try{d=JSON.parse(ls.get(LS))}catch(e){}data=d&&d.tasks?d:seed();sync={k:'busy',t:'Guardando…'};render();scheduleSave('tablero creado')}
+  }catch(e){ss.del();session=null;renderLogin(e.message)}
+}
+(async function init(){
+  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok){const c=await r.json();if(c.repo&&c.users)cfg=c}}catch(e){}
+  if(!cfg){try{const c=JSON.parse(ls.get(LSCFG));if(c&&c.repo&&c.users)cfg=c}catch(e){}}
+  const s=ss.get();if(cfg&&s&&s.token){session=s;return start()}
+  renderLogin();
+})();
+</script>
+</body>
+</html>
