@@ -57,7 +57,7 @@ nav button span{font-weight:600;color:var(--mut);font-size:12px;margin-left:4px}
 /* tablero */
 main{padding:18px 22px 60px}
 .board{max-width:var(--w,1656px);margin:0 auto;display:grid;gap:14px;align-items:start;overflow-x:auto;padding-bottom:12px}
-.col{background:#ecece9;border-radius:10px;min-width:250px;display:flex;flex-direction:column}
+.col{background:#ecece9;border-radius:10px;min-width:0;display:flex;flex-direction:column}
 .col.over{outline:2px dashed var(--ink);outline-offset:-2px}
 .colh{padding:13px 14px 10px;border-top:4px solid var(--ink);border-radius:10px 10px 0 0}
 .colh h2{margin:0;font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -68,7 +68,9 @@ main{padding:18px 22px 60px}
 .card:hover{box-shadow:0 3px 10px rgba(20,22,28,.13)}
 .card.p-high{border-left-color:var(--hi)} .card.p-med{border-left-color:var(--med)}
 .card.drag{opacity:.35} .card.dropb{box-shadow:0 -3px 0 var(--ink)}
-.card h3{margin:0 0 7px;font-size:13.5px;font-weight:700;line-height:1.3}
+.card h3{margin:0 0 7px;font-size:13.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.colh h2,.colh p{overflow-wrap:anywhere}
+.meta{flex-wrap:wrap}
 .card .next{font-size:12.5px;color:var(--ink2);margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .next i{font-style:normal;color:var(--mut);font-weight:700}
 .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -124,6 +126,7 @@ code{background:#ecece9;border-radius:4px;padding:1px 5px;font-size:12.5px}
 
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:60;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast button{background:none;border:0;color:#fff;text-decoration:underline;font-weight:700}
+@media(max-width:1250px){.board{gap:10px}.cards{padding:2px 7px 4px}.add{margin:6px 7px 10px}.colh{padding:12px 10px 9px}.card{padding:9px 9px 8px}select.pill{padding:3px 8px;font-size:11px}main{padding-left:14px;padding-right:14px}}
 @media(max-width:700px){.g2,.g3,.urow,.frow{grid-template-columns:1fr}.hrow{grid-template-columns:1fr}.arow{grid-template-columns:1fr}.top,.bar,main{padding-left:12px;padding-right:12px}}
 </style>
 </head>
@@ -318,7 +321,7 @@ function pass(t){
   const c=filt.chip;return !c||(c==='late'?isLate(t):c==='high'?t.priority==='high':t.status===c);
 }
 function vBoard(){
-  return`<div class="board" style="grid-template-columns:repeat(${data.fronts.length},minmax(250px,1fr))">${data.fronts.map(f=>{
+  return`<div class="board" style="grid-template-columns:repeat(${data.fronts.length},minmax(172px,1fr))">${data.fronts.map(f=>{
     const all=colTasks(f.id),list=all.filter(pass);
     return`<section class="col" data-front="${f.id}">
       <div class="colh"><h2>${esc(f.name)}<em>${all.length}</em></h2><p>${esc(f.desc||'')}</p></div>
