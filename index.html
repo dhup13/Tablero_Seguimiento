@@ -158,23 +158,25 @@ const ss={get(){try{return JSON.parse(sessionStorage.getItem(SS))}catch(e){retur
 
 function seed(){
   const t=now(), F=[
-    ['datos','Datos','Fuentes del equipo centralizadas y gobernadas'],
-    ['ia','IA','Plan de IA, guardrails y modelo operativo'],
-    ['bi','BI Prospecting','Smart prospecting conectado al ciclo de venta'],
+    ['datos','Ingeniería de Datos','Fuentes del equipo centralizadas y gobernadas'],
+    ['ia','Modelos e IA','Plan de IA, guardrails y modelo operativo'],
+    ['bi','Tableros y Analítica','Smart prospecting conectado al ciclo de venta'],
     ['prod','Desarrollo de productos','Nuevas líneas que escalen en la organización'],
     ['plan','Planning y estrategia','Planning del equipo y priorización']];
   const T=[
-    ['datos','Centralizar las fuentes del equipo en Databricks (espacio privado)'],
-    ['datos','Base de financieros LatAm (Latino Insurance) con el equipo de Bangalore'],
-    ['ia','Plan de IA del equipo: guardrails de uso y modelo operativo'],
-    ['ia','App de seguimiento de la estrategia conectada a Monday'],
-    ['bi','Sistema de monitoreo de prospecting ligado al ciclo de venta'],
-    ['prod','Add-on paramétrico en Specialties Fac: piloto Property'],
-    ['prod','Línea de transferencia de riesgo de crédito para bancos'],
-    ['plan','Presentación de planning de estructurados LatAm'],
-    ['plan','Proyecto de priorización']];
+    ['datos','Centralizar las fuentes del equipo en Databricks (espacio privado)','doing'],
+    ['datos','Base de financieros LatAm (Latino Insurance) con el equipo de Bangalore','doing'],
+    ['datos','Alimentar Reconcious','todo'],
+    ['datos','Ingesta Masiva de Slips','todo'],
+    ['datos','Histórico de Quotes','todo'],
+    ['ia','Plan de IA del equipo: guardrails de uso y modelo operativo','todo'],
+    ['ia','App de seguimiento de la estrategia conectada a Monday','todo'],
+    ['bi','Sistema de monitoreo de prospecting ligado al ciclo de venta','doing'],
+    ['prod','Add-on paramétrico en Specialties Fac: piloto Property','doing'],
+    ['prod','Línea de transferencia de riesgo de crédito para bancos','todo'],
+    ['plan','Presentación de planning de estructurados LatAm','doing']];
   return {v:1,frontsAt:t,fronts:F.map(f=>({id:f[0],name:f[1],desc:f[2]})),
-    tasks:T.map((x,i)=>({id:uid()+i,front:x[0],title:x[1],status:'todo',priority:'med',owner:'',due:'',note:'',order:i,createdAt:t,createdBy:'Inicial',updatedAt:t,updatedBy:'Inicial',log:[{t,u:'Inicial',m:'creada'}]})),
+    tasks:T.map((x,i)=>({id:uid()+i,front:x[0],title:x[1],status:x[2],priority:'med',owner:'',due:'',note:'',order:i,createdAt:t,createdBy:'Inicial',updatedAt:t,updatedBy:'Inicial',log:[{t,u:'Inicial',m:'creada'}]})),
     activity:[]};
 }
 
