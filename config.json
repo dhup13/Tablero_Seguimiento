@@ -1,0 +1,25 @@
+{
+ "v": 1,
+ "repo": {
+  "owner": "dhup13",
+  "repo": "Tablero_Seguimiento_Datos",
+  "branch": "main",
+  "path": "tablero.json"
+ },
+ "users": [
+  {
+   "user": "danieluribe",
+   "name": "Daniel Uribe",
+   "salt": "3hQTXFUZGxbeBusBv1h7Aw==",
+   "iv": "44IhR8Og36lFf+qB",
+   "ct": "YpU5vGXN6HWcRACGHYtUDHhwFsoYTkH04T39jFtEZxxWquTz+7rSQ9c9BWN8RyC4uyaaRHfPm3lgN6T8eDk0LyYs7S0jfTILt6yD4WD/usfACz7eG1BAHLIHAw4MgH+y583B59AMPU0n1pCaTbrogtNEGJldRfBSIg=="
+  },
+  {
+   "user": "jasonhernandez",
+   "name": "Jason Hernandez",
+   "salt": "bo5DoCANmsYytlPPwIAdFg==",
+   "iv": "HRHcVw/cKdXUr/Im",
+   "ct": "xYcDwZYnFjEwnKwr+qKrdz3hNOvnwdIdvBwvXDaMLlEkqzVfDtnN/aCvPL4gpLiMSfxkV6CjIrIqiWUNcEOuXJILJUjcVo1DXNNo9lXR/c7+k7+b3J1GTLqTAX7sEneu2q5ceEoF/T6KZskUuVcmvN3/sVBCOsS3Cw=="
+  }
+ ]
+}
